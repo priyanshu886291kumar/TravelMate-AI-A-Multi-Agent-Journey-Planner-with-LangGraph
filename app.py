@@ -150,8 +150,14 @@ async def travel_resume(request_data: TravelResumeRequest):
 @app.get("/health")
 async def health_check():
     return {
-        "status": "ok",
-        "message": "AI Travel Planner API is running"
+        "status": "healthy",
+        "service": "TravelMate AI API",
+        "version": "1.1.0",
+        "features": {
+            "conditional_routing": True,
+            "evaluator_loop": True,
+            "human_in_the_loop": True
+        }
     }
 
 

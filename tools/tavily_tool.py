@@ -9,7 +9,11 @@ except ImportError:
     TavilyClient = None
 
 
-def tavily_search(query: str) -> str:
+def tavily_search(query: str, max_results: int = 5) -> str:
+    """
+    Performs focused web searches using the Tavily Search API.
+    Used by the hotel research agent to discover verified hotels, stays, and pricing.
+    """
     api_key = os.getenv("TAVILY_API_KEY")
     if not api_key:
         return (
@@ -27,7 +31,7 @@ def tavily_search(query: str) -> str:
         client = TavilyClient(api_key=api_key)
         response = client.search(
             query=query,
-            max_results=5
+            max_results=max_results
         )
 
         results = []

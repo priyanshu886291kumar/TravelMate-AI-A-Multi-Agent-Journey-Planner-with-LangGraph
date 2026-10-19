@@ -121,6 +121,7 @@ Hotel Options:
 {state.get('hotel_results', 'No hotels found.')}
 {refinement_note}
 Make the itinerary practical, detailed (morning, afternoon, evening activities), budget-aware, and easy to follow.
+Include realistic estimated costs, currency tips, and recommended local transit (train, metro, cab) between spots.
 """
 
     response = llm.invoke([

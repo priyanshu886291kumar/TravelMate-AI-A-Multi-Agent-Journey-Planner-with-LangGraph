@@ -476,7 +476,11 @@ Arrival:
 """.strip()
 
 
-def search_flights(query: str, limit: int = 10):
+def search_flights(query: str, limit: int = 10) -> str:
+    """
+    Searches real-time flight data via the AviationStack API.
+    Resolves natural language queries into departure and arrival IATA airport codes.
+    """
     if not API_KEY:
         return (
             "Flight API error: AVIATIONSTACK_API_KEY is missing.\n"

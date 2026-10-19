@@ -340,14 +340,17 @@ def run_travel_agent(user_input: str, thread_id: str | None = None, require_huma
     - If require_human_approval=False: Runs full graph autonomously to completion.
     - If require_human_approval=True: Pauses before itinerary_agent (HITL), returns flight/hotel options for review.
     """
+    # Sanitize and normalize input
+    clean_input = " ".join(user_input.strip().split())
+
     if not thread_id:
         thread_id = f"user_{uuid.uuid4().hex}"
 
     config = {"configurable": {"thread_id": thread_id}}
 
     initial_state = {
-        "messages": [HumanMessage(content=user_input)],
-        "user_query": user_input,
+        "messages": [HumanMessage(content=clean_input)],
+        "user_query": clean_input,
         "trip_type": "flight_trip" if "road" not in user_input.lower() and "staycation" not in user_input.lower() else "local_or_hotel_only",
         "flight_results": "",
         "hotel_results": "",

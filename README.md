@@ -1,17 +1,21 @@
-# ✈️ TripMate AI — A Multi-Agent Travel Planner with LangGraph
+# ✈️ TravelMate AI — A Multi-Agent Journey Planner with LangGraph
 
-An open-source AI travel planner that turns a natural-language trip request into a practical travel plan with flight suggestions, hotel ideas, and a day-by-day itinerary. The project uses a multi-agent workflow built with LangGraph, LangChain, and FastAPI.
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg?style=flat&logo=fastapi)](https://fastapi.tiangolo.com)
+[![LangGraph](https://img.shields.io/badge/LangGraph-Multi--Agent-FF6F00.svg?style=flat)](https://github.com/langchain-ai/langgraph)
+[![Groq](https://img.shields.io/badge/LLM-Groq%20LLaMA--3.3-F55036.svg?style=flat)](https://groq.com/)
+[![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-336791.svg?style=flat&logo=postgresql)](https://www.postgresql.org/)
 
-## Why this project?
+An autonomous AI travel planner that turns natural-language journey requests into comprehensive, day-by-day travel itineraries with live flight suggestions and curated hotel recommendations. Built using a multi-agent orchestration architecture powered by **LangGraph**, **Groq (LLaMA-3.3 70B)**, and **FastAPI**.
 
-Planning a trip usually means jumping between multiple websites, tools, and spreadsheets. This project brings that flow into one experience by combining:
+## Why TravelMate AI?
 
-- a flight-search agent,
-- a hotel-research agent,
-- an itinerary-planning agent, and
-- a final response agent,
+Planning a trip typically requires toggling between flight aggregators, hotel finders, travel blogs, and spreadsheets. TravelMate AI automates this workflow through specialized agents:
 
-all coordinated through a LangGraph workflow.
+- ✈️ **Flight Search Agent**: Retrieves real-time routes, airlines, and terminal schedules via AviationStack.
+- 🏨 **Hotel Research Agent**: Curates verified accommodations and stays using Tavily Web Search.
+- 📝 **Itinerary Agent**: Crafts day-by-day itineraries tailored to budget and pacing constraints.
+- 🔄 **Evaluator Agent**: Inspects draft itineraries in a self-correcting reflection loop.
+- 🎯 **Synthesizer Agent**: Compiles the final executive markdown travel summary.
 
 ## Features
 

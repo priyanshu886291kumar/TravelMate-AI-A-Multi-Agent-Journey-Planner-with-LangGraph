@@ -98,8 +98,9 @@ http://127.0.0.1:8000/
 
 ## API Endpoints
 
-- GET /health - Health check
-- POST /api/travel - Submit a travel request
+- `GET /health` - Service health status & active feature capabilities
+- `POST /api/travel` - Submit travel planning requests (`require_human_approval: true/false`)
+- `POST /api/travel/resume` - Resume paused Human-in-the-Loop workflows
 
 Example request:
 
@@ -109,20 +110,42 @@ curl -X POST http://127.0.0.1:8000/api/travel \
   -d '{"message":"Plan a 3-day trip to Tokyo with a budget of $1200"}'
 ```
 
-## How the Workflow Works
+## LangGraph Multi-Agent Workflow
 
-1. The user submits a travel request.
-2. The flight agent gathers flight-related information.
-3. The hotel agent searches for accommodation suggestions.
-4. The itinerary agent creates a practical travel plan.
-5. The final agent formats the result into a polished response.
+```text
+               [START]
+                  │
+      ┌───────────┴───────────┐
+(Needs flights?)         (Local / Road Trip)
+      ▼                       ▼
+[flight_agent]          [hotel_agent]
+      │                       │
+      └───────────┬───────────┘
+                  │
+                  ▼
+       [itinerary_agent] ◄────────┐ (Reflection Loop)
+                  │               │
+                  ▼               │
+       [itinerary_reviewer] ──────┘ (If quality check fails)
+                  │ (Passed)
+                  ▼
+            [final_agent]
+                  │
+                [END]
+```
 
-## Contributing
+## Running with Docker Compose
 
-Contributions are welcome. If you want to improve the app, add new travel features, or fix issues:
+To launch the web application along with PostgreSQL in one command:
 
-1. Fork the repository
-2. Create a feature branch
+```bash
+docker-compose up --build
+```
+
+## Author
+
+Crafted by **Priyanshu Kumar**  
+- GitHub: [@priyanshu886291kumar](https://github.com/priyanshu886291kumar)
 3. Make your changes
 4. Open a pull request
 

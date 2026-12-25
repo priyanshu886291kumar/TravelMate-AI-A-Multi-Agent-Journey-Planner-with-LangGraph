@@ -64,6 +64,11 @@
                 </button>
             </div>
 
+            <label class="hitl-toggle">
+                <input type="checkbox" id="hitlToggle">
+                <span>Review flights &amp; hotels before generating itinerary (Human-in-the-Loop)</span>
+            </label>
+
             <div class="quick-prompts">
                 <button onclick="setPrompt('Plan a complete 7 days Japan trip from Bangladesh including flights, hotels and sightseeing under 2 lakhs.')">
                     Japan Trip
@@ -82,6 +87,42 @@
                 </button>
             </div>
 
+        </section>
+
+        <section id="hitlSection" class="result-section hidden">
+            <div class="result-header">
+                <div>
+                    <h2>Human-in-the-Loop Review</h2>
+                    <p id="hitlThreadInfo">Paused before itinerary_agent — review fetched options below</p>
+                </div>
+            </div>
+
+            <div class="hitl-grid">
+                <div class="hitl-card">
+                    <h3>✈️ Flight Results</h3>
+                    <div id="hitlFlights" class="hitl-content"></div>
+                </div>
+                <div class="hitl-card">
+                    <h3>🏨 Hotel Results</h3>
+                    <div id="hitlHotels" class="hitl-content"></div>
+                </div>
+            </div>
+
+            <div class="hitl-actions">
+                <input
+                    type="text"
+                    id="hitlFeedback"
+                    placeholder="Optional feedback (e.g., 'Search budget hotels under $50' or 'Change flight from Mumbai')"
+                />
+                <div class="hitl-buttons">
+                    <button id="approveBtn" class="approve-btn" onclick="resumeTravel(true)">
+                        Approve &amp; Generate Plan
+                    </button>
+                    <button id="retryBtn" class="retry-btn" onclick="resumeTravel(false)">
+                        Retry Search with Feedback
+                    </button>
+                </div>
+            </div>
         </section>
 
         <section id="resultSection" class="result-section hidden">

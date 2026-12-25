@@ -58,11 +58,37 @@ function showResult(answer, threadId) {
     });
 }
 
+function showHitlReview(data) {
+    const hitlSection = document.getElementById("hitlSection");
+    const resultSection = document.getElementById("resultSection");
+    const hitlFlights = document.getElementById("hitlFlights");
+    const hitlHotels = document.getElementById("hitlHotels");
+    const hitlThreadInfo = document.getElementById("hitlThreadInfo");
+
+    resultSection.classList.add("hidden");
+
+    const flightsText = data.flight_results || "No flight search needed for this trip.";
+    const hotelsText = data.hotel_results || "No hotels found.";
+
+    if (typeof marked !== "undefined") {
+        hitlFlights.innerHTML = marked.parse(flightsText);
+        hitlHotels.innerHTML = marked.parse(hotelsText);
+    } else {
+        hitlFlights.innerText = flightsText;
+        hitlHotels.innerText = hotelsText;
+    }
+
+    hitlThreadInfo.textContent = `Thread ID: ${data.thread_id} • Paused before: ${(data.next_node || ["human_review"]).join(", ")}`;
+    hitlSection.classList.remove("hidden");
+    hitlSection.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 async function sendMessage() {
     hideError();
 
     const input = document.getElementById("userInput");
     const message = input.value.trim();
+    const requireHumanApproval = document.getElementById("hitlToggle")?.checked || false;
 
     if (!message) {
         showError("Please enter your travel request first.");
@@ -79,7 +105,8 @@ async function sendMessage() {
             },
             body: JSON.stringify({
                 message: message,
-                thread_id: currentThreadId
+                thread_id: currentThreadId,
+                require_human_approval: requireHumanApproval
             })
         });
 
@@ -92,12 +119,77 @@ async function sendMessage() {
         currentThreadId = data.thread_id;
         localStorage.setItem("travel_thread_id", currentThreadId);
 
-        showResult(data.answer, data.thread_id);
+        if (data.status === "waiting_for_approval") {
+            showHitlReview(data);
+        } else {
+            document.getElementById("hitlSection").classList.add("hidden");
+            showResult(data.answer, data.thread_id);
+        }
 
     } catch (error) {
         showError(error.message);
     } finally {
         setLoading(false);
+    }
+}
+
+async function resumeTravel(approved) {
+    hideError();
+
+    if (!currentThreadId) {
+        showError("No active session found. Please start a trip request first.");
+        return;
+    }
+
+    const feedbackInput = document.getElementById("hitlFeedback");
+    const feedback = feedbackInput ? feedbackInput.value.trim() : "";
+
+    if (!approved && !feedback) {
+        showError("Please enter feedback before retrying search (e.g., 'Search cheaper hotels').");
+        return;
+    }
+
+    const approveBtn = document.getElementById("approveBtn");
+    const retryBtn = document.getElementById("retryBtn");
+    approveBtn.disabled = true;
+    retryBtn.disabled = true;
+    approveBtn.textContent = approved ? "Generating Plan..." : "Approve & Generate Plan";
+    retryBtn.textContent = !approved ? "Re-searching..." : "Retry Search with Feedback";
+
+    try {
+        const response = await fetch("/api/travel/resume", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                thread_id: currentThreadId,
+                approved: approved,
+                feedback: feedback
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Could not resume travel workflow.");
+        }
+
+        if (data.status === "waiting_for_approval") {
+            if (feedbackInput) feedbackInput.value = "";
+            showHitlReview(data);
+        } else {
+            document.getElementById("hitlSection").classList.add("hidden");
+            if (feedbackInput) feedbackInput.value = "";
+            showResult(data.answer, data.thread_id);
+        }
+    } catch (error) {
+        showError(error.message);
+    } finally {
+        approveBtn.disabled = false;
+        retryBtn.disabled = false;
+        approveBtn.textContent = "Approve & Generate Plan";
+        retryBtn.textContent = "Retry Search with Feedback";
     }
 }
 

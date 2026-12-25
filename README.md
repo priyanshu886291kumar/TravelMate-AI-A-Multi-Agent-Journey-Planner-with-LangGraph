@@ -1,11 +1,15 @@
 # ✈️ TravelMate AI — A Multi-Agent Journey Planner with LangGraph
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7.svg?style=flat&logo=render)](https://travelmate-ai-o55f.onrender.com/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg?style=flat&logo=fastapi)](https://fastapi.tiangolo.com)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Multi--Agent-FF6F00.svg?style=flat)](https://github.com/langchain-ai/langgraph)
-[![Groq](https://img.shields.io/badge/LLM-Groq%20LLaMA--3.3-F55036.svg?style=flat)](https://groq.com/)
+[![Groq](https://img.shields.io/badge/LLM-Groq-F55036.svg?style=flat)](https://groq.com/)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-336791.svg?style=flat&logo=postgresql)](https://www.postgresql.org/)
 
-An autonomous AI travel planner that turns natural-language journey requests into comprehensive, day-by-day travel itineraries with live flight suggestions and curated hotel recommendations. Built using a multi-agent orchestration architecture powered by **LangGraph**, **Groq (LLaMA-3.3 70B)**, and **FastAPI**.
+🌐 **Live App:** [https://travelmate-ai-o55f.onrender.com/](https://travelmate-ai-o55f.onrender.com/)  
+📖 **API Docs:** [https://travelmate-ai-o55f.onrender.com/docs](https://travelmate-ai-o55f.onrender.com/docs)
+
+An autonomous AI travel planner that turns natural-language journey requests into comprehensive, day-by-day travel itineraries with live flight suggestions and curated hotel recommendations. Built using a multi-agent orchestration architecture powered by **LangGraph**, **Groq (`openai/gpt-oss-120b`)**, and **FastAPI**.
 
 ## Why TravelMate AI?
 

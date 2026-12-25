@@ -68,6 +68,8 @@ class TravelState(TypedDict):
 def flight_agent(state: TravelState):
     """Searches live flights using AviationStack API."""
     query = state["user_query"]
+    if state.get("human_feedback") and not state.get("human_approved", True):
+        query = f"{query} {state['human_feedback']}"
     flight_data = search_flights(query)
 
     return {
@@ -82,6 +84,8 @@ def flight_agent(state: TravelState):
 def hotel_agent(state: TravelState):
     """Finds top accommodations using Tavily Web Search."""
     query = f"Best hotels, stays and accommodations for {state['user_query']}"
+    if state.get("human_feedback") and not state.get("human_approved", True):
+        query = f"{query} ({state['human_feedback']})"
     hotel_results = tavily_search(query)
 
     return {
@@ -91,6 +95,16 @@ def hotel_agent(state: TravelState):
         ],
         "llm_calls": state.get("llm_calls", 0) + 1
     }
+
+
+def human_review(state: TravelState):
+    """
+    [Concept C - Human-in-the-Loop Gate]:
+    Checkpoint node after flight and hotel research.
+    In HITL mode, execution pauses right before this node so the user can approve
+    or reject the fetched flight/hotel options.
+    """
+    return {}
 
 
 def itinerary_agent(state: TravelState):
@@ -229,6 +243,24 @@ def route_trip_type(state: TravelState) -> str:
     return "flight_agent"
 
 
+def route_human_approval(state: TravelState) -> str:
+    """
+    [Concept C - HITL Feedback Router]:
+    If human_approved is True, proceeds to itinerary_agent.
+    If human_approved is False, loops back to flight_agent or hotel_agent
+    to re-fetch results based on human_feedback.
+    """
+    if state.get("human_approved", True):
+        return "itinerary_agent"
+
+    feedback = state.get("human_feedback", "").lower()
+    flight_keywords = ["flight", "flights", "airport", "airline", "fly", "from "]
+    if any(kw in feedback for kw in flight_keywords) and state.get("trip_type") != "local_or_hotel_only":
+        return "flight_agent"
+
+    return "hotel_agent"
+
+
 def check_itinerary_review(state: TravelState) -> str:
     """
     [Concept B - Loop / Cycle]:
@@ -250,6 +282,7 @@ def create_travel_graph():
     # 1. Register Nodes
     builder.add_node("flight_agent", flight_agent)
     builder.add_node("hotel_agent", hotel_agent)
+    builder.add_node("human_review", human_review)
     builder.add_node("itinerary_agent", itinerary_agent)
     builder.add_node("itinerary_reviewer", itinerary_reviewer)
     builder.add_node("final_agent", final_agent)
@@ -267,13 +300,24 @@ def create_travel_graph():
     # 3. Flight -> Hotel
     builder.add_edge("flight_agent", "hotel_agent")
 
-    # 4. Hotel -> Itinerary
-    builder.add_edge("hotel_agent", "itinerary_agent")
+    # 4. Hotel -> Human Review Gate
+    builder.add_edge("hotel_agent", "human_review")
 
-    # 5. Itinerary -> Reviewer
+    # 5. [Concept C]: Conditional Edge from Human Review (Proceed or Re-fetch Loop)
+    builder.add_conditional_edges(
+        "human_review",
+        route_human_approval,
+        {
+            "flight_agent": "flight_agent",
+            "hotel_agent": "hotel_agent",
+            "itinerary_agent": "itinerary_agent"
+        }
+    )
+
+    # 6. Itinerary -> Reviewer
     builder.add_edge("itinerary_agent", "itinerary_reviewer")
 
-    # 6. [Concept B]: Conditional Edge for Feedback Loop (Cycle)
+    # 7. [Concept B]: Conditional Edge for Feedback Loop (Cycle)
     builder.add_conditional_edges(
         "itinerary_reviewer",
         check_itinerary_review,
@@ -283,7 +327,7 @@ def create_travel_graph():
         }
     )
 
-    # 7. Final -> END
+    # 8. Final -> END
     builder.add_edge("final_agent", END)
 
     return builder
@@ -322,11 +366,11 @@ builder = create_travel_graph()
 # Standard Autonomous Execution Graph
 travel_graph = builder.compile(checkpointer=checkpointer)
 
-# [Concept C - Human-in-the-Loop]: Graph compiled with interrupt before Itinerary generation
-# Pauses so human can inspect and approve flight/hotel options before detailed scheduling.
+# [Concept C - Human-in-the-Loop]: Graph compiled with interrupt before human_review
+# Pauses so human can inspect and approve flight/hotel options, or reject to re-fetch.
 travel_graph_hitl = builder.compile(
     checkpointer=checkpointer,
-    interrupt_before=["itinerary_agent"]
+    interrupt_before=["human_review"]
 )
 
 
@@ -396,21 +440,36 @@ def resume_travel_agent(thread_id: str, approved: bool = True, human_feedback: s
     """
     [Concept C - Resume from HITL Breakpoint]:
     Resumes an interrupted graph after human review.
+    - If approved=True: Proceeds to itinerary_agent and completes the plan.
+    - If approved=False: Loops back to re-fetch flights/hotels using human_feedback and pauses again.
     """
     config = {"configurable": {"thread_id": thread_id}}
 
-    # Update state with human feedback if provided
-    if human_feedback or approved:
-        travel_graph_hitl.update_state(
-            config,
-            {
-                "human_approved": approved,
-                "human_feedback": human_feedback
-            }
-        )
+    # Always update state with human decision and feedback
+    travel_graph_hitl.update_state(
+        config,
+        {
+            "human_approved": approved,
+            "human_feedback": human_feedback
+        }
+    )
 
     # Resume graph execution by invoking with None
     result = travel_graph_hitl.invoke(None, config=config)
+    state = travel_graph_hitl.get_state(config)
+
+    # If paused again at human_review (because approved=False triggered a re-search loop)
+    if state.next:
+        return {
+            "status": "waiting_for_approval",
+            "thread_id": thread_id,
+            "next_node": list(state.next),
+            "flight_results": result.get("flight_results", ""),
+            "hotel_results": result.get("hotel_results", ""),
+            "message": "Re-fetched options based on your feedback. Please review and approve to proceed.",
+            "llm_calls": result.get("llm_calls", 0),
+        }
+
     final_answer = result["messages"][-1].content if result.get("messages") else ""
 
     return {

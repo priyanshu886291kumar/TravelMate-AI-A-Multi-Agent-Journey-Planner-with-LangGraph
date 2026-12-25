@@ -129,6 +129,8 @@ async def travel_resume(request_data: TravelResumeRequest):
                 "flight_results": result.get("flight_results", ""),
                 "hotel_results": result.get("hotel_results", ""),
                 "itinerary": result.get("itinerary", ""),
+                "next_node": result.get("next_node", []),
+                "message": result.get("message", ""),
                 "llm_calls": result.get("llm_calls", 0),
             }
         )

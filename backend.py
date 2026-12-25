@@ -32,12 +32,13 @@ logger = logging.getLogger(__name__)
 # =========================
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 def get_llm():
     if not GROQ_API_KEY:
         raise ValueError("GROQ_API_KEY is missing. Please add it to your .env file.")
     return ChatGroq(
-        model="llama-3.3-70b-versatile",
+        model=GROQ_MODEL,
         api_key=GROQ_API_KEY,
         temperature=0.3
     )
